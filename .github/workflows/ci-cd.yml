@@ -1,0 +1,96 @@
+name: InsureCore CI/CD
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+jobs:
+  quality-and-tests:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: insurecore
+          POSTGRES_PASSWORD: insurecore_dev_pass
+          POSTGRES_DB: insurecore_db
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Node dependencies
+        run: npm ci
+
+      - name: Install Python dependencies
+        run: pip install -r services/premium-analytics/requirements.txt
+
+      - name: Generate Prisma & Run Migrations
+        env:
+          DATABASE_URL: postgresql://insurecore:insurecore_dev_pass@localhost:5432/insurecore_db?schema=public
+        run: |
+          npx prisma generate --schema=prisma/schema.prisma
+          npx prisma db push --schema=prisma/schema.prisma
+          npx tsx prisma/seed/seed.ts
+
+      - name: Typecheck & Unit/API Tests
+        env:
+          DATABASE_URL: postgresql://insurecore:insurecore_dev_pass@localhost:5432/insurecore_db?schema=public
+        run: |
+          npm run typecheck
+          npm run test:unit
+          npm run test:api
+
+      - name: Python Engine Pytest
+        working-directory: services/premium-analytics
+        run: pytest -v
+
+      - name: Dependency Security Audit
+        run: npm audit --audit-level=high || true
+
+      - name: Build Workspaces
+        run: npm run build
+
+  docker-build:
+    needs: quality-and-tests
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Docker Compose Stack
+        run: docker compose build
+
+  deploy-staging:
+    needs: docker-build
+    runs-on: ubuntu-latest
+    environment: staging
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - name: Staging Deployment Placeholder
+        run: echo "Deploy container images to staging environment"
+
+  deploy-production:
+    needs: deploy-staging
+    runs-on: ubuntu-latest
+    environment: production
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - name: Production Deployment (Requires Manual Environment Approval)
+        run: echo "Deploy verified release to production environment"

@@ -1,0 +1,152 @@
+openapi: 3.0.3
+info:
+  title: InsureCore REST API
+  version: 1.0.0
+  description: Digital Insurance Policy, Underwriting & Claims Management Platform API (Synthetic & Sandbox).
+servers:
+  - url: http://localhost:4000/api/v1
+    description: Local Development API
+paths:
+  /auth/register:
+    post:
+      summary: Register a synthetic policyholder account
+      responses:
+        '201': { description: Account created and HTTP-only cookies set }
+        '409': { description: Email already exists }
+  /auth/login:
+    post:
+      summary: Authenticate user and issue JWT access + refresh tokens
+      responses:
+        '200': { description: Authenticated }
+        '401': { description: Invalid credentials }
+  /auth/refresh:
+    post:
+      summary: Rotate refresh token and issue new access token
+      responses:
+        '200': { description: Token rotated }
+        '401': { description: Revoked or invalid refresh token }
+  /products:
+    get:
+      summary: List active insurance products, coverages, and exclusions
+      responses:
+        '200': { description: Product catalog }
+  /quotes/calculate:
+    post:
+      summary: Preview server-side premium calculation via FastAPI Decimal engine
+      responses:
+        '200': { description: Premium breakdown and eligibility result }
+  /quotes:
+    get:
+      summary: List quotes scoped by user role
+      responses:
+        '200': { description: Quotes list }
+    post:
+      summary: Create and submit a quote for underwriting review
+      responses:
+        '201': { description: Quote created }
+  /quotes/{id}/review:
+    post:
+      summary: Underwriter approve or reject quote
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Decision recorded }
+  /quotes/{id}/accept:
+    post:
+      summary: Accept approved quote and issue immutable Policy v1
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '201': { description: Policy issued }
+  /policies:
+    get:
+      summary: List policies scoped by role
+      responses:
+        '200': { description: Policies list }
+  /policies/{id}/endorsements:
+    post:
+      summary: Request policy endorsement
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '201': { description: Endorsement requested }
+  /policies/{id}/renew:
+    post:
+      summary: Renew policy for 12 months creating a new PolicyVersion
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '201': { description: Policy renewed }
+  /claims:
+    get:
+      summary: List claims scoped by role
+      responses:
+        '200': { description: Claims list }
+    post:
+      summary: Submit a claim against an active policy
+      responses:
+        '201': { description: Claim submitted }
+  /claims/{id}/approve:
+    post:
+      summary: Atomically approve claim and create unique Settlement (FOR UPDATE lock)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema: { type: string }
+      responses:
+        '200': { description: Claim approved and settlement queued }
+        '409': { description: Duplicate approval or duplicate settlement blocked }
+  /settlements/{id}/payout:
+    post:
+      summary: Execute idempotent sandbox payout for approved settlement
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema: { type: string }
+      responses:
+        '200': { description: Sandbox payout completed }
+        '409': { description: Duplicate payout blocked }
+  /documents/upload:
+    post:
+      summary: Upload PDF/PNG/JPG evidence to private storage and enqueue scan
+      responses:
+        '201': { description: Document uploaded }
+  /documents/{id}/download:
+    get:
+      summary: Authorized document download
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: File stream }
+        '403': { description: Forbidden }
+  /webhooks/payment-sandbox:
+    post:
+      summary: Receive HMAC-SHA256 signed payment sandbox callback
+      responses:
+        '200': { description: Event processed idempotently }
+        '401': { description: Invalid HMAC signature }

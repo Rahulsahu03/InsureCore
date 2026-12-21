@@ -1,0 +1,6 @@
+# InsureCore Code Owners
+* @insurecore-platform-team
+/prisma/ @insurecore-db-owners @insurecore-actuarial-owners
+/services/premium-analytics/ @insurecore-actuarial-owners
+/apps/api/src/middleware/ @insurecore-security-owners
+/.github/ @insurecore-devops-owners

@@ -1,0 +1,29 @@
+{
+  "name": "insurecore",
+  "version": "1.0.0",
+  "private": true,
+  "description": "InsureCore - Digital Insurance Policy, Underwriting & Claims Management Platform",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:web": "npm run dev --workspace=apps/web",
+    "dev:api": "npm run dev --workspace=apps/api",
+    "dev:worker": "npm run dev --workspace=apps/worker",
+    "build": "npm run build --workspace=packages/shared && npm run build --workspace=apps/api && npm run build --workspace=apps/worker && npm run build --workspace=apps/web",
+    "lint": "npm run lint --workspace=apps/api && npm run lint --workspace=apps/web",
+    "typecheck": "npm run typecheck --workspace=packages/shared && npm run typecheck --workspace=apps/api && npm run typecheck --workspace=apps/worker && npm run typecheck --workspace=apps/web",
+    "test:unit": "npm run test --workspace=packages/shared && npm run test --workspace=apps/web",
+    "test:api": "npm run test --workspace=apps/api",
+    "test:e2e": "npx playwright test",
+    "prisma:generate": "npx prisma generate --schema=prisma/schema.prisma",
+    "prisma:migrate": "npx prisma migrate dev --schema=prisma/schema.prisma",
+    "prisma:seed": "npx tsx prisma/seed/seed.ts"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.51.0",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2"
+  }
+}

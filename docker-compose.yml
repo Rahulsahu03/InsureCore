@@ -1,0 +1,106 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-insurecore}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-insurecore_dev_pass}
+      POSTGRES_DB: ${POSTGRES_DB:-insurecore_db}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U insurecore -d insurecore_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-minioadmin}
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  premium-analytics:
+    build:
+      context: ./services/premium-analytics
+    restart: unless-stopped
+    environment:
+      PYTHON_ENGINE_API_KEY: ${PYTHON_ENGINE_API_KEY:-insurecore_internal_engine_key_dev}
+    ports:
+      - "8000:8000"
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      premium-analytics:
+        condition: service_started
+    environment:
+      DATABASE_URL: postgresql://insurecore:insurecore_dev_pass@postgres:5432/insurecore_db?schema=public
+      REDIS_URL: redis://redis:6379
+      PYTHON_ENGINE_URL: http://premium-analytics:8000
+      PYTHON_ENGINE_API_KEY: ${PYTHON_ENGINE_API_KEY:-insurecore_internal_engine_key_dev}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-insurecore_dev_access_secret_change_in_prod_32chars}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-insurecore_dev_refresh_secret_change_in_prod_32chars}
+      CORS_ORIGIN: http://localhost:3000
+    volumes:
+      - local_docs:/app/storage/local-objects
+    ports:
+      - "4000:4000"
+
+  worker:
+    build:
+      context: .
+      dockerfile: apps/worker/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://insurecore:insurecore_dev_pass@postgres:5432/insurecore_db?schema=public
+      REDIS_URL: redis://redis:6379
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:4000/api/v1
+    ports:
+      - "3000:3000"
+
+volumes:
+  pg_data:
+  redis_data:
+  minio_data:
+  local_docs:
