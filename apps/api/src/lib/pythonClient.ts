@@ -41,9 +41,11 @@ export interface PythonPremiumResult {
 async function callPython<T>(path: string, body?: unknown, method = 'POST'): Promise<T> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), env.pythonEngineTimeoutMs);
+  const baseUrl = process.env.PYTHON_ENGINE_URL || env.pythonEngineUrl;
+  const targetUrl = new URL(path.replace(/^\//, ''), baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`);
 
   try {
-    const res = await fetch(`${env.pythonEngineUrl}${path}`, {
+    const res = await fetch(targetUrl, {
       method,
       headers: {
         'Content-Type': 'application/json',

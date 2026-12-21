@@ -135,7 +135,9 @@ export function csrfOriginCheck(req: Request, _res: Response, next: NextFunction
     return;
   }
   const origin = req.header('origin');
-  if (origin && origin !== env.corsOrigin && env.nodeEnv === 'production') {
+  const host = req.header('host');
+  const isSameHost = origin && host && (origin === `https://${host}` || origin === `http://${host}`);
+  if (origin && !isSameHost && origin !== env.corsOrigin && env.nodeEnv === 'production') {
     next(new AppError(403, 'CSRF_ORIGIN_MISMATCH', 'Cross-origin request blocked'));
     return;
   }
