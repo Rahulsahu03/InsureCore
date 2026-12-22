@@ -20,6 +20,7 @@ import quotesRoutes from './routes/quotes.routes';
 import settlementsRoutes from './routes/settlements.routes';
 
 const app = express();
+app.set('trust proxy', 1);
 
 app.use(requestIdMiddleware);
 app.use(helmet());
