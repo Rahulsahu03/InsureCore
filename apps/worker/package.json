@@ -10,13 +10,13 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@insurecore/shared": "*",
     "@prisma/client": "^6.5.0",
     "bullmq": "^5.45.0",
     "dotenv": "^16.4.7",
     "ioredis": "^5.6.0"
   },
   "devDependencies": {
+    "prisma": "^6.5.0",
     "typescript": "^5.8.2",
     "vitest": "^3.0.9"
   }

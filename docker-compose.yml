@@ -75,8 +75,8 @@ services:
 
   worker:
     build:
-      context: .
-      dockerfile: apps/worker/Dockerfile
+      context: ./apps/worker
+      dockerfile: Dockerfile
     restart: unless-stopped
     depends_on:
       postgres:
