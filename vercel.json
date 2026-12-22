@@ -4,8 +4,6 @@
     "api": {
       "root": "apps/api",
       "framework": "express",
-      "entrypoint": "src/app.ts",
-      "buildCommand": "(cd ../.. && npx tsc -p packages/shared/tsconfig.json && npx prisma generate --schema=prisma/schema.prisma) && npm run build",
       "bindings": [
         {
           "type": "service",
