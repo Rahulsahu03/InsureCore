@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { Worker } from 'bullmq';
+import { Job, Worker } from 'bullmq';
 import dotenv from 'dotenv';
 import IORedis from 'ioredis';
 import path from 'path';
@@ -28,7 +28,7 @@ async function startWorker() {
 
   const worker = new Worker(
     'document-processing',
-    async (job) => {
+    async (job: Job) => {
       const { documentId, jobRecordId } = job.data as {
         documentId: string;
         storageKey: string;
@@ -60,7 +60,7 @@ async function startWorker() {
     { connection },
   );
 
-  worker.on('failed', async (job, err) => {
+  worker.on('failed', async (job: Job | undefined, err: Error) => {
     if (job?.data?.jobRecordId) {
       await prisma.backgroundJob.update({
         where: { id: job.data.jobRecordId },
