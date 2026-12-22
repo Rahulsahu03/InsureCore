@@ -42,7 +42,7 @@ const apiLimiter = rateLimit({
 app.use('/api', apiLimiter);
 
 // Health & Readiness endpoints
-app.get('/health', (_req, res) => {
+app.get(['/health', '/api/v1/health'], (_req, res) => {
   res.json({
     status: 'ok',
     service: 'insurecore-api',
@@ -50,7 +50,7 @@ app.get('/health', (_req, res) => {
   });
 });
 
-app.get('/ready', async (_req, res) => {
+app.get(['/ready', '/api/v1/ready'], async (_req, res) => {
   try {
     await prisma.$queryRaw`SELECT 1`;
     res.json({
@@ -58,10 +58,11 @@ app.get('/ready', async (_req, res) => {
       database: 'connected',
       redis: isRedisAvailable() ? 'connected' : 'fallback',
     });
-  } catch {
+  } catch (err) {
     res.status(503).json({
       status: 'not_ready',
       database: 'disconnected',
+      reason: err instanceof Error ? err.name : 'DB_ERROR',
     });
   }
 });
