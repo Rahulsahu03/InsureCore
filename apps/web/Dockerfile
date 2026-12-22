@@ -3,7 +3,7 @@ WORKDIR /app
 COPY package*.json ./
 COPY packages/shared/package.json ./packages/shared/
 COPY apps/web/package.json ./apps/web/
-RUN npm ci --workspace=packages/shared --workspace=apps/web
+RUN npm ci --ignore-scripts --workspace=packages/shared --workspace=apps/web
 COPY packages/shared ./packages/shared
 COPY apps/web ./apps/web
 RUN npm run build --workspace=packages/shared && npm run build --workspace=apps/web

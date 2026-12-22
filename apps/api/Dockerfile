@@ -4,7 +4,7 @@ COPY package*.json ./
 COPY packages/shared/package.json ./packages/shared/
 COPY apps/api/package.json ./apps/api/
 COPY prisma ./prisma/
-RUN npm ci --workspace=packages/shared --workspace=apps/api
+RUN npm ci --ignore-scripts --workspace=packages/shared --workspace=apps/api
 COPY packages/shared ./packages/shared
 COPY apps/api ./apps/api
 RUN npx prisma generate --schema=prisma/schema.prisma
