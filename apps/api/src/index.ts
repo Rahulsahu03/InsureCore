@@ -1,4 +1,4 @@
-import { app } from './app';
+import app from './app';
 import { env } from './config/env';
 import { logger } from './lib/logger';
 import { prisma } from './lib/prisma';

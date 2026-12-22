@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import request from 'supertest';
-import { app } from '../../apps/api/src/app';
+import app from '../../apps/api/src/app';
 
 /**
  * Concurrency & Claim Consistency Integration Test

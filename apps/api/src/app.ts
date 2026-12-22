@@ -19,7 +19,7 @@ import productsRoutes from './routes/products.routes';
 import quotesRoutes from './routes/quotes.routes';
 import settlementsRoutes from './routes/settlements.routes';
 
-export const app = express();
+const app = express();
 
 app.use(requestIdMiddleware);
 app.use(helmet());
@@ -91,4 +91,4 @@ app.use((req, res) => {
 
 app.use(errorHandler);
 
-export default app;
+export = app;
